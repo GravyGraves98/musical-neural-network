@@ -4,9 +4,6 @@ Methods: extract_stft, extract_mfcc, extract_chroma, extract_spectral_contrast, 
 Each method corresponds to a different feature extraction technique.
 You could also have a method like extract_all_features that combines all individual feature extraction methods into one comprehensive feature set.
 """
-import librosa
-import numpy as np
-
 
 import librosa
 import numpy as np
@@ -28,7 +25,7 @@ class FeatureExtractor:
         return features
 
     def extract_mfcc(self, audio):
-        mfcc = librosa.feature.mfcc(y=audio, sr=self.sample_rate, n_mfcc=13)
+        mfcc = librosa.feature.mfcc(y=audio, sr=self.sample_rate, n_fft=2040, hop_length=512, n_mfcc=20)
         # Further processing like mean, delta could be applied here
         return np.mean(mfcc, axis=1)
 

@@ -1,9 +1,12 @@
 import librosa
 import os
 import numpy as np
-from sklearn.decomposition import PCA
-from sklearn.preprocessing import StandardScaler
+import csv
+
+import pandas as pd
 from Feat_Extractor import FeatureExtractor
+from sklearn.preprocessing import StandardScaler
+import concurrent.futures
 """
 What this python file is doing is loading all the audio files
 Then it is extracting the features.
@@ -56,28 +59,25 @@ class LoadAudio:
         return files_data
 
 
-class Feature_Writer:
-    def __init__(self, output_dir='feature_output'):
-        self.output_dir = output_dir
-        os.makedirs(output_dir, exist_ok=True)
 
-    def write_feats(self, features, file_name):
-        """
-        Writes the given features to a file within the output directory.
+# class Feature_Writer:
+#     def __init__(self, output_dir='feature_output'):
+#         self.output_dir = output_dir
+#         os.makedirs(output_dir, exist_ok=True)
+#
+#     def write_feats(self, features, file_name):
+#         """
+#         Writes the given features to a file within the output directory.
+#
+#         :param features: The feature vector to write.
+#         :param file_name: The base name for the output file.
+#         """
+#         output_path = os.path.join(self.output_dir, f"{file_name}.csv")
+#         np.savetxt(output_path, features.reshape(1, features.size), fmt='%f', delimiter=',')
 
-        :param features: The feature vector to write.
-        :param file_name: The base name for the output file.
-        """
-        output_path = os.path.join(self.output_dir, f"{file_name}.csv")
-        np.savetxt(output_path, features.reshape(1, features.size), fmt='%f', delimiter=',')
-
-
-# def normalize(audio, sr):
-#     audio_mean = audio.mean()
-#     audio_std = audio.std()
-#     return (audio - audio_mean) / audio_std
-
-
+"""
+Treat everything below this as if it were in main
+"""
 if __name__ == "__main__":
 
     # Initialize the feature extractor with the desired sample rate
@@ -86,27 +86,42 @@ if __name__ == "__main__":
     # Initialize LoadAudio with the feature extractor
     loader = LoadAudio(d_sample_rate=22050, feature_extractor=feature_extractor)
 
-    writer = Feature_Writer(output_dir='extracted_features')
-
-    # Load a specific file and extract its features
-    filepath = 'data/train/blues/blues.00000.au'
-    features, sr = loader.load_file(filepath)
-    print(f"Loaded and extracted features for '{filepath}' with sample rate {sr}")
-
-    # print("\nPart 2")
-    # directory_path = '/home/gravy/Desktop/Machine_Learning/project2/music_logistic_regression/data/train/classical'
-    # files_data = loader.load_dir(directory_path)
-    # print(f"Loaded {len(files_data)} files from '{directory_path}'")
-    #
-    # print("\nPart 3")
-
     genres = ['blues', 'classical', 'country', 'disco', 'hiphop', 'jazz', 'metal', 'pop', 'reggae', 'rock']
-    for genre in genres:
-        print(f"Loading {genre} files...")
-        genre_path = os.path.join('data/train', genre)
-        files_data = loader.load_dir(genre_path)
-        # print(f"Loaded {len(files_data)} Test '{genre_path}'")
 
-        for audio, sr, filename in files_data:
-            features = feature_extractor.extract_features(audio)
-            writer.write_feats(features, f"{genre}_{os.path.splitext(filename)[0]}")
+    all_features = []
+
+
+def process_genre(genre):
+
+    print(f"Loading {genre} files...")
+    genre_path = os.path.join('data/train', genre)
+    files_data = loader.load_dir(genre_path)
+
+    for audio, sr, filename in files_data:
+        features = feature_extractor.extract_features(audio)
+        # Add a dictionary for each file's features, including its metadata
+
+        all_features.append(features)
+
+
+# Process each genre
+with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
+    futures = [executor.submit(process_genre, genre) for genre in genres]
+
+    for future in concurrent.futures.as_completed(futures):
+        try:
+            future.result()
+        except Exception as exc:
+            print(f"Generated an exception: {exc}")
+
+df_features = pd.DataFrame(all_features)
+scaler = StandardScaler()
+standard_feats = scaler.fit_transform(df_features)
+df_standard = pd.DataFrame(standard_feats, columns=df_features.columns)
+
+
+# Write the features to a single file
+output_filename = "all_features.csv"
+df_standard.to_csv(output_filename, index=False)
+df_standard = np.loadtxt(output_filename, delimiter=',', skiprows=1)
+
