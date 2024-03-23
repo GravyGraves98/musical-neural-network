@@ -6,6 +6,7 @@ import csv
 import pandas as pd
 from Feat_Extractor import FeatureExtractor
 from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import LabelEncoder
 import concurrent.futures
 """
 What this python file is doing is loading all the audio files
@@ -89,6 +90,7 @@ if __name__ == "__main__":
     genres = ['blues', 'classical', 'country', 'disco', 'hiphop', 'jazz', 'metal', 'pop', 'reggae', 'rock']
 
     all_features = []
+    all_labels = []
 
 
 def process_genre(genre):
@@ -102,10 +104,15 @@ def process_genre(genre):
         # Add a dictionary for each file's features, including its metadata
 
         all_features.append(features)
+        all_labels.append(genre)
+        # all_features.append({
+        #     "genre": genre,
+        #     "features": features
+        # })
 
 
 # Process each genre
-with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
+with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
     futures = [executor.submit(process_genre, genre) for genre in genres]
 
     for future in concurrent.futures.as_completed(futures):
@@ -114,14 +121,27 @@ with concurrent.futures.ThreadPoolExecutor(max_workers=3) as executor:
         except Exception as exc:
             print(f"Generated an exception: {exc}")
 
+# Converting all_features to dataframe
 df_features = pd.DataFrame(all_features)
+label_encoder = LabelEncoder()
+all_labels_encoded = label_encoder.fit_transform(all_labels)
+df_features['genre_label'] = all_labels_encoded
+
+# Standardize features (excluding label column)
+feats_to_standardize = df_features.drop('genre_label', axis=1)
 scaler = StandardScaler()
-standard_feats = scaler.fit_transform(df_features)
-df_standard = pd.DataFrame(standard_feats, columns=df_features.columns)
+standard_feats = scaler.fit_transform(feats_to_standardize)
+
+# Create new dataframe
+df_standard = pd.DataFrame(standard_feats, columns=feats_to_standardize.columns)
+df_standard['genre_label'] = all_labels_encoded
 
 
 # Write the features to a single file
 output_filename = "all_features.csv"
 df_standard.to_csv(output_filename, index=False)
-df_standard = np.loadtxt(output_filename, delimiter=',', skiprows=1)
 
+# When loading, you can now separate features and labels easily
+df_loaded = pd.read_csv(output_filename)
+features = df_loaded.drop('genre_label', axis=1)
+labels = df_loaded['genre_label']
