@@ -128,18 +128,18 @@ all_labels_encoded = label_encoder.fit_transform(all_labels)
 df_features['genre_label'] = all_labels_encoded
 
 # Standardize features (excluding label column)
-feats_to_standardize = df_features.drop('genre_label', axis=1)
-scaler = StandardScaler()
-standard_feats = scaler.fit_transform(feats_to_standardize)
-
-# Create new dataframe
-df_standard = pd.DataFrame(standard_feats, columns=feats_to_standardize.columns)
-df_standard['genre_label'] = all_labels_encoded
-
-
-# Write the features to a single file
+# feats_to_standardize = df_features.drop('genre_label', axis=1)
+# scaler = StandardScaler()
+# standard_feats = scaler.fit_transform(feats_to_standardize)
+#
+# # Create new dataframe
+# df_standard = pd.DataFrame(standard_feats, columns=feats_to_standardize.columns)
+# df_standard['genre_label'] = all_labels_encoded
+#
+#
+# # # Write the features to a single file
 output_filename = "all_features.csv"
-df_standard.to_csv(output_filename, index=False)
+# df_standard.to_csv(output_filename, index=False)
 
 # When loading, you can now separate features and labels easily
 df_loaded = pd.read_csv(output_filename)
