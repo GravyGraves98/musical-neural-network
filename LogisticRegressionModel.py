@@ -1,7 +1,7 @@
 import numpy as np
 
 class LogisticRegressionModel:
-    def __init__(self, learning_rate=0.01, n_iterations=1000, lambda_val=0.1, tolerance=1e-4):
+    def __init__(self, learning_rate=0.01, n_iterations=1000, lambda_val=0.1, tolerance=1e-5):
         self.learning_rate = learning_rate
         self.n_iterations = n_iterations
         self.lambda_val = lambda_val  # Regularization parameter
@@ -13,9 +13,31 @@ class LogisticRegressionModel:
         self.weights = np.random.randn(n_features, n_classes) * 0.01
         self.bias = np.zeros(n_classes)
 
-    def _softmax(self, z):
-        e_z = np.exp(z - np.max(z, axis=1, keepdims=True))  # for numerical stability
-        return e_z / np.sum(e_z, axis=1, keepdims=True)
+    # def _initialize_parameters(self, num_features, num_classes):
+    #     num_classes = num_classes - 1
+    #     num_features = num_features + 1
+    #     self.weights = np.random.randn((num_features, num_classes))
+    #     self.bias = np.vstack([self.weights, np.zeros((1, num_features + 1))])
+
+
+
+    # def _softmax(self, z):
+    #     e_z = np.exp(z - np.max(z, axis=1, keepdims=True))  # for numerical stability
+    #     return e_z / np.sum(e_z, axis=1, keepdims=True)
+
+    def _softmax(self, Z):
+
+        # Calculating exponentials for nine classes
+        exponential_Z = np.exp(Z[:, : -1])
+        # Normalizing
+        norm_exp = 1 + np.sum(exponential_Z, axis=1, keepdims=True)
+        # Calculating probabilities for 9 classes
+        probabilities = exponential_Z / norm_exp
+        # Calculating the probability for the last class
+        last_class_prob = 1 / norm_exp
+        # Concatenating the probabilities for all classes
+        total_probabilities = np.hstack((probabilities, last_class_prob))
+        return total_probabilities
 
     def _compute_cost(self, y_one_hot, predictions):
         # print("predictions shape:", predictions.shape)

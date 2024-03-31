@@ -1,147 +1,107 @@
 import librosa
 import os
 import numpy as np
-import csv
-
 import pandas as pd
-from Feat_Extractor import FeatureExtractor
-from sklearn.preprocessing import StandardScaler
+from Feat_Extractor import FeatureExtractor  # Assuming this is correctly implemented
 from sklearn.preprocessing import LabelEncoder
 import concurrent.futures
-"""
-What this python file is doing is loading all the audio files
-Then it is extracting the features.
-Then it is writing those extracted features to their own files in the
-directory extracted_features.
 
-We will then do proper test/train split on the extracted_features
-directory with logistic regression and other models.
-"""
 class LoadAudio:
-    def __init__(self, d_sample_rate=22050, format='.au', preprocess=None, feature_extractor=None):
-        self.d_sample_rate = d_sample_rate
+    def __init__(self, sample_rate=22050, format='.au', feature_extractor=None,
+                 output_train_filename="all_features.csv", output_test_filename="test_features.csv", mode="training"):
+        self.sample_rate = sample_rate
         self.format = format
-        self.preprocess = preprocess if preprocess is not None else []
-        self.feature_extractor = feature_extractor
+        self.feature_extractor = feature_extractor if feature_extractor is not None else FeatureExtractor(sample_rate=sample_rate)
+        self.output_train_filename = output_train_filename
+        self.output_test_filename = output_test_filename
+        self.mode = mode
+        self.all_features = []
+        self.all_labels = []  # For training, it's genres; for testing, it's filenames
+        self.filenames = []  # Specifically for keeping track of filenames in testing mode
 
-    def load_file(self, path, sr=None):
-        if sr is None:
-            sr = self.d_sample_rate
+    def load_file(self, path):
         try:
-            audio, sr = librosa.load(path, sr=sr)
-            if self.feature_extractor is not None:
-                features = self.feature_extractor.extract_features(audio)
-                for func in self.preprocess:
-                    features = func(features, sr)
-                return audio, sr
+            audio, sr = librosa.load(path, sr=self.sample_rate)
+            return audio, sr
         except Exception as e:
             print(f"Error loading {path}: {e}")
             return None, None
 
-    def load_dir(self, dir_path, sr=None):
-        if sr is None:
-            sr = self.d_sample_rate
-        files_data = []
+    def load_and_process_dir(self, dir_path, label=None):
         print(f"Loading from {dir_path}")  # Diagnostic print
-        print(f"Current working directory: {os.getcwd()}")  # Diagnostic print
 
-        for entry in os.listdir(dir_path):
+        entries = [entry for entry in os.listdir(dir_path) if entry.endswith(self.format)]
+        # Sort by number extracted from filename format 'test.[number].au'
+        entries.sort(key=lambda x: int(x.split('.')[1]))
+
+        for entry in entries:
             entry_path = os.path.join(dir_path, entry)
-            if os.path.isfile(entry_path) and entry.endswith('.au'):
-                print(f"Attempting to load {entry_path}")  # Diagnostic print
-                result = self.load_file(entry_path, sr)
-                if result is not None:
-                    audio, sr_loaded = result
-                    files_data.append((audio, sr_loaded, entry))
-                else:
-                    print(f"Failed to load {entry_path}")  # Diagnostic print
+            if os.path.isfile(entry_path) and entry.endswith(self.format):
+                audio, sr = self.load_file(entry_path)
+                if audio is not None:
+                    features = self.feature_extractor.extract_features(audio)
+                    self.all_features.append(features)
+                    if self.mode == "testing":
+                        self.all_labels.append(entry.split('.')[1])  # Assuming format is test.[number].au
+                        self.filenames.append(entry)
+                    else:
+                        self.all_labels.append(label)
 
-        print(f"Loaded {len(files_data)} files from '{dir_path}'")  # Diagnostic print
-        return files_data
+    def process_directory(self, base_dir):
+        if self.mode == "testing":
+            self.load_and_process_dir(base_dir)
+        else:
+            print("Error: process_directory is meant to be used in testing mode.")
+
+    def process_genres(self, genres, base_dir='data/train'):
+        if self.mode == "training":
+            with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+                futures = [executor.submit(self.load_and_process_dir, os.path.join(base_dir, genre), genre) for genre in genres]
+
+                for future in concurrent.futures.as_completed(futures):
+                    try:
+                        future.result()
+                    except Exception as exc:
+                        print(f"Generated an exception: {exc}")
+        else:
+            print("Error: process_genres is meant to be used in training mode.")
+
+    def save_features(self):
+        df_features = pd.DataFrame(self.all_features)
+
+        if self.mode == "testing":
+            df_features['filename'] = self.filenames  # Additional column for filenames in testing mode
+            output_filename = self.output_test_filename
+        else:
+            df_features['label'] = self.all_labels  # 'label' will be genres in training mode, and file identifiers in testing mode
+            output_filename = self.output_train_filename
+
+        df_features.to_csv(output_filename, index=False)
 
 
+    # def save_predictons(self, predictions):
+    #     file_num = [int(self.filenames.split('.')[1]) for filename in self.filenames]
+    #
+    #     # Pair each predicition with its file number
+    #     pair = list(zip(file_num, self.filenames, predictions))
+    #
+    #     # Sort file number
+    #     pair_sort = sorted(pair, key=lambda x: x[0])
+    #
+    #     df_predicitons = pd.DataFrame(pair_sort, columns=['File Number', 'Filename', 'Prediction'])
+    #
+    #     df_predicitons.to_csv(self.output_test_filename)
 
-# class Feature_Writer:
-#     def __init__(self, output_dir='feature_output'):
-#         self.output_dir = output_dir
-#         os.makedirs(output_dir, exist_ok=True)
-#
-#     def write_feats(self, features, file_name):
-#         """
-#         Writes the given features to a file within the output directory.
-#
-#         :param features: The feature vector to write.
-#         :param file_name: The base name for the output file.
-#         """
-#         output_path = os.path.join(self.output_dir, f"{file_name}.csv")
-#         np.savetxt(output_path, features.reshape(1, features.size), fmt='%f', delimiter=',')
-
-"""
-Treat everything below this as if it were in main
-"""
 if __name__ == "__main__":
-
-    # Initialize the feature extractor with the desired sample rate
+    # Example usage for training
     feature_extractor = FeatureExtractor(sample_rate=22050)
-
-    # Initialize LoadAudio with the feature extractor
-    loader = LoadAudio(d_sample_rate=22050, feature_extractor=feature_extractor)
-
+    loader = LoadAudio(sample_rate=22050, feature_extractor=feature_extractor, mode="training")
     genres = ['blues', 'classical', 'country', 'disco', 'hiphop', 'jazz', 'metal', 'pop', 'reggae', 'rock']
+    loader.process_genres(genres)
+    loader.save_features()
 
-    all_features = []
-    all_labels = []
-
-
-def process_genre(genre):
-
-    print(f"Loading {genre} files...")
-    genre_path = os.path.join('data/train', genre)
-    files_data = loader.load_dir(genre_path)
-
-    for audio, sr, filename in files_data:
-        features = feature_extractor.extract_features(audio)
-        # Add a dictionary for each file's features, including its metadata
-
-        all_features.append(features)
-        all_labels.append(genre)
-        # all_features.append({
-        #     "genre": genre,
-        #     "features": features
-        # })
-
-
-# Process each genre
-with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
-    futures = [executor.submit(process_genre, genre) for genre in genres]
-
-    for future in concurrent.futures.as_completed(futures):
-        try:
-            future.result()
-        except Exception as exc:
-            print(f"Generated an exception: {exc}")
-
-# Converting all_features to dataframe
-df_features = pd.DataFrame(all_features)
-label_encoder = LabelEncoder()
-all_labels_encoded = label_encoder.fit_transform(all_labels)
-df_features['genre_label'] = all_labels_encoded
-
-# Standardize features (excluding label column)
-# feats_to_standardize = df_features.drop('genre_label', axis=1)
-# scaler = StandardScaler()
-# standard_feats = scaler.fit_transform(feats_to_standardize)
-#
-# # Create new dataframe
-# df_standard = pd.DataFrame(standard_feats, columns=feats_to_standardize.columns)
-# df_standard['genre_label'] = all_labels_encoded
-#
-#
-# # # Write the features to a single file
-output_filename = "all_features.csv"
-# df_standard.to_csv(output_filename, index=False)
-
-# When loading, you can now separate features and labels easily
-df_loaded = pd.read_csv(output_filename)
-features = df_loaded.drop('genre_label', axis=1)
-labels = df_loaded['genre_label']
+    # For testing, instantiate a new LoadAudio object with mode="testing"
+    # and call loader.process_directory('data/test'), followed by loader.save_features()
+    load_test = LoadAudio(sample_rate=22050, feature_extractor=feature_extractor, mode="testing")
+    load_test.process_directory('data/test')
+    load_test.save_features()
