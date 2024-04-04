@@ -5,7 +5,7 @@ we need to comment to keep track
 import pandas as pd
 import time
 import numpy as np
-from sklearn.preprocessing import OneHotEncoder
+from sklearn.preprocessing import OneHotEncoder, LabelEncoder
 from sklearn.model_selection import train_test_split
 from LogisticRegressionModel import LogisticRegressionModel
 from sklearn.metrics import accuracy_score
@@ -17,20 +17,28 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import f1_score
 from sklearn.decomposition import PCA
 import matplotlib.pyplot as plt
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.svm import SVC  # Support Vector Machine
+from sklearn.ensemble import RandomForestClassifier  # Random Forest
+from sklearn.naive_bayes import GaussianNB  # Gaussian Naive Bayes
 
 
-def calc_balanced_accuracy(y_true, y_pred):
-    conf_matrix = metrics.confusion_matrix(y_true, y_pred)
-    # print(conf_matrix)
-    TN = conf_matrix[0, 0]
-    FP = conf_matrix[0, 1]
-    FN = conf_matrix[1, 0]
-    TP = conf_matrix[1, 1]
-    # print(TN, FP, FN, TP)
-    TPR = TP / (TP + FN)
-    TNR = TN / (TN + FP)
-    balanced_accuracy = (TPR + TNR) / 2
-    return balanced_accuracy
+def eval_models(y_test, pred):
+
+    cm = confusion_matrix(y_test, pred)
+    sns.heatmap(cm, annot=True, fmt="d")
+    n_acc = np.trace(cm) / np.sum(cm)
+    print(f"Accuracy calculated from the confusion matrix: {n_acc:.4f}")
+
+    f1_macro_t = f1_score(y_test, pred, average='macro')
+    print(f"F1 Score (Macro): {f1_macro_t}")
+
+    f1_micro_t = f1_score(y_test, pred, average='micro')
+    print(f"F1 Score (Micro): {f1_micro_t}")
+
+    f1_weighted_t = f1_score(y_test, pred, average='weighted')
+    print(f"F1 Score (Weighted): {f1_weighted_t}\n")
+    print("--------------------------------------------------------\n")
 
 
 def main():
@@ -44,10 +52,14 @@ def main():
     X = data.iloc[:, :-1].values  # all columns except the last one
     y_labels = data.iloc[:, -1]  # last column contains the labels
 
+    label_encoder = LabelEncoder()
+    y_encoded = label_encoder.fit_transform(y_labels)
+
     encoder = OneHotEncoder(sparse_output=False)
     y_one_hot = encoder.fit_transform(y_labels.to_numpy().reshape(-1, 1))
 
-    X_train, X_validate, y_train_one_hot, y_test_one_hot = train_test_split(X, y_one_hot, test_size=0.2, random_state=42)
+    X_train, X_validate, y_train_one_hot, y_test_one_hot, y_train_encoded, y_test_encoded \
+        = train_test_split(X, y_one_hot, y_encoded, test_size=0.2, random_state=42)
 
     print("y_train_one_hot shape:", y_train_one_hot.shape)  # Should be (number_of_train_samples, number_of_classes)
     print("y_test_one_hot shape:", y_test_one_hot.shape)  # Should be (number_of_test_samples, number_of_classes)
@@ -91,23 +103,39 @@ def main():
 
     # plt.show()
 
-    pca = PCA(n_components=20)
+    pca = PCA(n_components=25)
 
     train_pca = pca.fit_transform(X_train_scaled)
-    test_pac = pca.transform(X_test_scaled)
+    test_pca = pca.transform(X_test_scaled)
 
-    LR = LogisticRegressionModel(learning_rate=0.001, n_iterations=10000, lambda_val=0.01, tolerance=1e-5)
-    # LR = LogisticRegressionModel(learning_rate=0.01, n_iterations=100000, lambda_val=0.01, tolerance=1e-4)
+    #LR = LogisticRegressionModel(learning_rate=0.001, n_iterations=100000, lambda_val=0.01, tolerance=1e-5)
+    LR = LogisticRegressionModel(learning_rate=0.01, lambda_val=0.01, epsilon=1e-5)
+    Tree = DecisionTreeClassifier(random_state=42)
+    SVM = SVC(probability=True, random_state=42)  # For SVM
+    RF = RandomForestClassifier(random_state=42)  # For Random Forest
+    GNB = GaussianNB()  # For Gaussian Naive Bayes
+
 
     # Training Classifier
     LR.train(train_pca, y_train_one_hot)
+    Tree.fit(train_pca, y_train_one_hot)
+    SVM.fit(train_pca, y_train_encoded)
+    RF.fit(train_pca, y_train_one_hot)
+    GNB.fit(train_pca, y_train_encoded)
 
     # Making Predicitons
-    y_pred = LR.predict(test_pac)
+    y_pred = LR.predict(test_pca)
+    pred_labels_tree = Tree.predict(test_pca)
+    pred_labels_rf = RF.predict(test_pca)
+    pred_labels_gnb = GNB.predict(test_pca)
+    pred_labels_svm = SVM.predict(test_pca)
     # print(y_pred.shape)
 
     #  Assuming y_test is one-hot encoded and y_pred is not
     y_test_multiclass = np.argmax(y_test_one_hot, axis=1)
+    pred_labels_tree_mult = np.argmax(pred_labels_tree, axis=1)
+    pred_labels_rf_mult = np.argmax(pred_labels_rf, axis=1)
+    #pred_labels_gnb_mult = np.argmax(pred_labels_gnb, axis=1)
 
     accuracy = accuracy_score(y_test_multiclass, y_pred)
     print(f"Accuracy: {accuracy}")
@@ -122,14 +150,24 @@ def main():
     # plt.ylabel('True')
     # plt.show()
 
-    f1_macro = f1_score(y_test_multiclass, y_pred, average='macro')
-    print(f"F1 Score (Macro): {f1_macro}")
+    print("--------------------------------------------------------\n")
+    print("\nLogistic Regression\n")
+    eval_models(y_test_multiclass, y_pred)
 
-    f1_micro = f1_score(y_test_multiclass, y_pred, average='micro')
-    print(f"F1 Score (Micro): {f1_micro}")
+    print("Decison Tree\n")
+    eval_models(y_test_multiclass, pred_labels_tree_mult)
 
-    f1_weighted = f1_score(y_test_multiclass, y_pred, average='weighted')
-    print(f"F1 Score (Weighted): {f1_weighted}")
+    print("Random Forest\n")
+    eval_models(y_test_multiclass, pred_labels_rf_mult)
+
+    print("Gaussian Naive Bayes\n")
+    eval_models(y_test_encoded, pred_labels_gnb)
+
+    print("Support Vector Machines (SVM)\n")
+    eval_models(y_test_encoded, pred_labels_svm)
+
+
+
 
     if action_type == "test":
         # Preprocess the test set

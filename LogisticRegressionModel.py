@@ -1,31 +1,18 @@
 import numpy as np
 
 class LogisticRegressionModel:
-    def __init__(self, learning_rate=0.01, n_iterations=1000, lambda_val=0.1, tolerance=1e-5):
+    def __init__(self, learning_rate=0.01, lambda_val=0.1, epsilon=1e-4):
         self.learning_rate = learning_rate
-        self.n_iterations = n_iterations
-        self.lambda_val = lambda_val  # Regularization parameter
-        self.tolerance = tolerance  # Convergence criterion
+        self.lambda_val = lambda_val
+        self.epsilon = epsilon
         self.weights = None
-        self.bias = None
 
-    def _initialize_parameters(self, n_features, n_classes):
-        self.weights = np.random.randn(n_features, n_classes) * 0.01
-        self.bias = np.zeros(n_classes)
-
-    # def _initialize_parameters(self, num_features, num_classes):
-    #     num_classes = num_classes - 1
-    #     num_features = num_features + 1
-    #     self.weights = np.random.randn((num_features, num_classes))
-    #     self.bias = np.vstack([self.weights, np.zeros((1, num_features + 1))])
+    # def softmax(self, Z):
+    #     exp_Z = np.exp(Z - np.max(Z, axis=1, keepdims=True))  # Stability fix
+    #     return exp_Z / np.sum(exp_Z, axis=1, keepdims=True)
 
 
-
-    # def _softmax(self, z):
-    #     e_z = np.exp(z - np.max(z, axis=1, keepdims=True))  # for numerical stability
-    #     return e_z / np.sum(e_z, axis=1, keepdims=True)
-
-    def _softmax(self, Z):
+    def softmax(self, Z):
 
         # Calculating exponentials for nine classes
         exponential_Z = np.exp(Z[:, : -1])
@@ -39,47 +26,56 @@ class LogisticRegressionModel:
         total_probabilities = np.hstack((probabilities, last_class_prob))
         return total_probabilities
 
-    def _compute_cost(self, y_one_hot, predictions):
-        # print("predictions shape:", predictions.shape)
-        # print("y_one_hot shape inside _compute_cost:", y_one_hot.shape)
-        n_samples = y_one_hot.shape[0]
-        #cost = -np.mean(np.sum(y_one_hot * np.log(predictions), axis=1))
-        cost = -np.mean(np.sum(y_one_hot * np.log(predictions + 1e-15), axis=1))  # Added epsilon to avoid log(0)
-        reg_term = (self.lambda_val / (2 * n_samples)) * np.sum(np.square(self.weights))
-        return cost + reg_term
 
-    def train(self, X, y_one_hot):
+    def initialize_weights(self, n_features, n_classes):
+        self.weights = np.random.rand(n_features + 1, n_classes) * 0.01  # Bias included
+
+    def add_bias(self, X):
+        return np.hstack((np.ones((X.shape[0], 1)), X))  # Add bias term
+
+    def train(self, X, y):
         n_samples, n_features = X.shape
-        n_classes = y_one_hot.shape[1]  # Assuming y has classes labeled as 0...K-1
-        self._initialize_parameters(n_features, n_classes)
+        n_classes = y.shape[1]  # Assuming y is one-hot encoded
+        self.initialize_weights(n_features, n_classes)
 
+        prev_loss = float('inf')
+        epoch = 0
+        while True:  # Loop indefinitely until convergence criteria are met
+            self.update_weights(X, y)
+            current_loss = self.compute_loss(X, y)
 
-        prev_cost = float('inf')  # Initialize previous cost as infinity
+            if abs(prev_loss - current_loss) < self.epsilon:
+                print(f'Convergence reached at epoch {epoch}.')
+                break
 
-        for i in range(self.n_iterations):
-            model = np.dot(X, self.weights) + self.bias
-            predictions = self._softmax(model)
-            #print("Shapes before computing cost:", y_one_hot.shape, predictions.shape)
-            errors = y_one_hot - predictions
-            dw = np.dot(X.T, errors) / n_samples
-            db = np.sum(errors, axis=0) / n_samples
-            self.weights += self.learning_rate * (dw - self.lambda_val * self.weights)
-            self.bias += self.learning_rate * db
+            prev_loss = current_loss
+            epoch += 1
+            # if epoch % 10 == 0:
+            #     print(f'Epoch {epoch}, Loss: {current_loss}')
 
-            if i % 100 == 0 or i == self.n_iterations - 1:
-                cost = self._compute_cost(y_one_hot, predictions)
-                print(f"Cost after iteration {i}: {cost}")
+    def update_weights(self, X, y):
+        X_bias = self.add_bias(X)
+        predictions = self.predicted_probabilities(X)
 
-                if abs(prev_cost - cost) < self.tolerance:
-                    print(f"Convergence reached at iteration {i}.")
-                    break
+        errors = predictions - y
+        gradients = np.dot(X_bias.T, errors) / X.shape[0]
+        gradients[1:] += self.lambda_val * self.weights[1:] / X.shape[0]  # Regularize weights, excluding bias
 
-                prev_cost = cost
+        self.weights -= self.learning_rate * gradients
 
+    def predicted_probabilities(self, X):
+        X_bias = self.add_bias(X)
+        Z = np.dot(X_bias, self.weights)
+        return self.softmax(Z)
+
+    def compute_loss(self, X, y):
+        n_samples = X.shape[0]
+        predictions = self.predicted_probabilities(X)
+        log_likelihood = -np.log(predictions[np.arange(n_samples), y.argmax(axis=1)])
+        loss = np.sum(log_likelihood) / n_samples
+        l2_regularization = (self.lambda_val / (2 * n_samples)) * np.sum(np.square(self.weights[1:]))  # Exclude bias
+        return loss + l2_regularization
 
     def predict(self, X):
-        model = np.dot(X, self.weights) + self.bias
-        predictions = self._softmax(model)
-        return np.argmax(predictions, axis=1)
-
-
+        probabilities = self.predicted_probabilities(X)
+        return np.argmax(probabilities, axis=1)
