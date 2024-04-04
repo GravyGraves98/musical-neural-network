@@ -39,17 +39,17 @@ class LogisticRegressionModel:
         self.initialize_weights(n_features, n_classes)
 
         prev_loss = float('inf')
-        epoch = 0
+        iteration = 0
         while True:  # Loop indefinitely until convergence criteria are met
             self.update_weights(X, y)
             current_loss = self.compute_loss(X, y)
 
             if abs(prev_loss - current_loss) < self.epsilon:
-                print(f'Convergence reached at epoch {epoch}.')
+                print(f'Convergence reached at iteration {iteration}.')
                 break
 
             prev_loss = current_loss
-            epoch += 1
+            iteration += 1
             # if epoch % 10 == 0:
             #     print(f'Epoch {epoch}, Loss: {current_loss}')
 
