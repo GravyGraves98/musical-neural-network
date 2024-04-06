@@ -1,43 +1,35 @@
 This is the second machine learning project that implements Logistic Regression
 and Gradient Descent.
 
-Goals:
+This Program:
 
-Feature Extraction:
-- Extract features from each audio file (we can choose our own)
-	* Short-TIme Fourier Transfrom (STFT)
-	* Mel-Frequency Cepstral Coefficients (MFCC)
-	* Chroma feature
-	* Spectral Contrast
-	* Temporal features (zero-crossing rate, energy)
-- Choose a suitable frame size and hop size for feature extraction
-- Store extracted features along with their corresponding labels (genre) in a datase
+- How to run the code will go here:
+- Make sure you are running python 3.10, we were not able to get libraries to properly work
+  with newer versions of python.
+- In order to run the program properly from begining to end, you must first run the LoadAudio class.
+  This class will load all the audio and it calls the Feat_Extractor Class which loads all the features
+  for both training and testing. These features will be saved within their own csv files, one for training
+  and the other for the official test submission.
 
+File Manifest:
 
-Dimensionality Reduction:
-- If the feature space is high-dimensional, apply Principal Component Analysis (PCA). 
-  Choose the number of components/factors based on explained variance or cross-validation.
+* LoadAudio Class - The load audio class takes in each audio file from their given directory
+					and loads them so the feature extractor can work.
 
+* Feat_Extractor - Extracts the features from each audio file, currently we are only extracting
+    			   MFCC and Chroma.
 
-ML Models:
-- Train LR model on training set. Tune hyperparameters using techniques like grid search or random search
-- Additionally, compare and contrast the LR accuracy with other machin learning algorithms like:
-	* Random Forest
-	* Gaussian Naive Bayes
-	* Gradient Boosting Machines
-	* Support Vector Machines (SVM)
+* LogisticRegressionModel - Where the scratch Logistic Regression machine learning model is formed.
+  							Implements gradient ascent and matrix multiplication as a form of improving.
+
+* Main - Where all the code comes together to run. Comparisons to other modes are deomstrated here. Data
+  		 visualization is implemented here as well.
 
 
-Evaluations:
-- Evaluate the trained model on the testing set using metrics such as accruacy, precision, recall, F1-score.
-  Provide confusion matrices as needed
-- Cross-validation can also be applied for robust evaluation
+Contributions:
 
+* Jacob - Worked on the load audio class, set up the feature extractor and made sure everything was
+		  properly saved into csv files. Worked on half of the report and aspects of Logistic Regression
+		  class.
 
-Analysis:
-- Analyze misclassified samples to understand where the model is struggling.
-- Consider re-evaluating feature selection, feature extraction parameters, or trying more advanced
-  techniques if performance is not satisfactory.
-
-
-* This readme will change as we progress through the project
+* Manju -

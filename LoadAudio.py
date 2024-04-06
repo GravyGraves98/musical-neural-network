@@ -1,10 +1,9 @@
 import librosa
 import os
-import numpy as np
 import pandas as pd
-from Feat_Extractor import FeatureExtractor  # Assuming this is correctly implemented
-from sklearn.preprocessing import LabelEncoder
 import concurrent.futures
+from Feat_Extractor import FeatureExtractor  # Assuming this is correctly implemented
+
 
 class LoadAudio:
     def __init__(self, sample_rate=22050, format='.au', feature_extractor=None,
@@ -19,6 +18,7 @@ class LoadAudio:
         self.all_labels = []  # For training, it's genres; for testing, it's filenames
         self.filenames = []  # Specifically for keeping track of filenames in testing mode
 
+    # This loads the audio files as soon as the program reaches the directory
     def load_file(self, path):
         try:
             audio, sr = librosa.load(path, sr=self.sample_rate)
@@ -27,6 +27,10 @@ class LoadAudio:
             print(f"Error loading {path}: {e}")
             return None, None
 
+    # Locates the actual path to the directory and determines
+    # whether that directory is reachable.
+    # If the directory is the test directory, then it will sort each audio file in order
+    # for submission.
     def load_and_process_dir(self, dir_path, label=None):
         print(f"Loading from {dir_path}")  # Diagnostic print
 
@@ -47,12 +51,15 @@ class LoadAudio:
                     else:
                         self.all_labels.append(label)
 
+    # Calls the function above, mainly used for the official test.
     def process_directory(self, base_dir):
         if self.mode == "testing":
             self.load_and_process_dir(base_dir)
         else:
             print("Error: process_directory is meant to be used in testing mode.")
 
+    # This function is strictly for the data that will be trained. It incorporates
+    # parallel processing to speed things up.
     def process_genres(self, genres, base_dir='data/train'):
         if self.mode == "training":
             with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
@@ -66,6 +73,7 @@ class LoadAudio:
         else:
             print("Error: process_genres is meant to be used in training mode.")
 
+    # Saves the features for both training and official testing files.
     def save_features(self):
         df_features = pd.DataFrame(self.all_features)
 
@@ -78,19 +86,6 @@ class LoadAudio:
 
         df_features.to_csv(output_filename, index=False)
 
-
-    # def save_predictons(self, predictions):
-    #     file_num = [int(self.filenames.split('.')[1]) for filename in self.filenames]
-    #
-    #     # Pair each predicition with its file number
-    #     pair = list(zip(file_num, self.filenames, predictions))
-    #
-    #     # Sort file number
-    #     pair_sort = sorted(pair, key=lambda x: x[0])
-    #
-    #     df_predicitons = pd.DataFrame(pair_sort, columns=['File Number', 'Filename', 'Prediction'])
-    #
-    #     df_predicitons.to_csv(self.output_test_filename)
 
 if __name__ == "__main__":
     # Example usage for training

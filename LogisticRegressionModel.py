@@ -1,16 +1,12 @@
 import numpy as np
 
+
 class LogisticRegressionModel:
     def __init__(self, learning_rate=0.01, lambda_val=0.1, epsilon=1e-4):
         self.learning_rate = learning_rate
         self.lambda_val = lambda_val
         self.epsilon = epsilon
         self.weights = None
-
-    # def softmax(self, Z):
-    #     exp_Z = np.exp(Z - np.max(Z, axis=1, keepdims=True))  # Stability fix
-    #     return exp_Z / np.sum(exp_Z, axis=1, keepdims=True)
-
 
     def softmax(self, Z):
 
@@ -26,12 +22,18 @@ class LogisticRegressionModel:
         total_probabilities = np.hstack((probabilities, last_class_prob))
         return total_probabilities
 
-
     def initialize_weights(self, n_features, n_classes):
         self.weights = np.random.rand(n_features + 1, n_classes) * 0.01  # Bias included
+        self.weights[-1, :] = 0
+        return self.weights
 
     def add_bias(self, X):
         return np.hstack((np.ones((X.shape[0], 1)), X))  # Add bias term
+
+    """
+    The train function implements the gradient descent and uses it as a benchmark
+    for improvement.
+    """
 
     def train(self, X, y):
         n_samples, n_features = X.shape
@@ -50,8 +52,12 @@ class LogisticRegressionModel:
 
             prev_loss = current_loss
             iteration += 1
-            # if epoch % 10 == 0:
-            #     print(f'Epoch {epoch}, Loss: {current_loss}')
+            if iteration % 10 == 0:
+                print(f'Iteration {iteration}, Loss: {current_loss}')
+
+    """
+    The update_weights function is the actual gradient ascent
+    """
 
     def update_weights(self, X, y):
         X_bias = self.add_bias(X)
@@ -73,8 +79,8 @@ class LogisticRegressionModel:
         predictions = self.predicted_probabilities(X)
         log_likelihood = -np.log(predictions[np.arange(n_samples), y.argmax(axis=1)])
         loss = np.sum(log_likelihood) / n_samples
-        l2_regularization = (self.lambda_val / (2 * n_samples)) * np.sum(np.square(self.weights[1:]))  # Exclude bias
-        return loss + l2_regularization
+        regularization = (self.lambda_val / (2 * n_samples)) * np.sum(np.square(self.weights[1:]))  # Exclude bias
+        return loss + regularization
 
     def predict(self, X):
         probabilities = self.predicted_probabilities(X)
