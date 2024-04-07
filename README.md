@@ -33,10 +33,10 @@ File Manifest:
 
 * config1.yaml -
 
-    action_type: "test"
-    learning_rate: 0.01
-    lambda_val: 0.1
-    epsilon: 1e-6
+    - action_type: "test" 	# Choose test to run only train and test. Chose all to run train/test/visualization
+    - learning_rate: 0.01
+    - lambda_val: 0.1
+    - epsilon: 1e-6
 
 	These are the tests and hyperparameters that can be edited in this file for different results
 
