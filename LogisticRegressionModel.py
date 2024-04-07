@@ -7,10 +7,11 @@ class LogisticRegressionModel:
         self.lambda_val = lambda_val
         self.epsilon = epsilon
         self.weights = None
+        self.bias = None
 
     def softmax(self, Z):
 
-        # Calculating exponentials for nine classes
+        # Calculating exponential for nine classes
         exponential_Z = np.exp(Z[:, : -1])
         # Normalizing
         norm_exp = 1 + np.sum(exponential_Z, axis=1, keepdims=True)
@@ -22,10 +23,12 @@ class LogisticRegressionModel:
         total_probabilities = np.hstack((probabilities, last_class_prob))
         return total_probabilities
 
+    # Initializing weight randomly and added bias of zero to last row
     def initialize_weights(self, n_features, n_classes):
         self.weights = np.random.rand(n_features + 1, n_classes) * 0.01  # Bias included
         self.weights[-1, :] = 0
         return self.weights
+
 
     def add_bias(self, X):
         return np.hstack((np.ones((X.shape[0], 1)), X))  # Add bias term
@@ -65,15 +68,17 @@ class LogisticRegressionModel:
 
         errors = predictions - y
         gradients = np.dot(X_bias.T, errors) / X.shape[0]
-        gradients[1:] += self.lambda_val * self.weights[1:] / X.shape[0]  # Regularize weights, excluding bias
+        gradients[1:] += (self.lambda_val * self.weights[1:]) / X.shape[0]  # Regularize weights, excluding bias
 
         self.weights -= self.learning_rate * gradients
 
+    # Calling softmax function to calculate predicted probabilities
     def predicted_probabilities(self, X):
         X_bias = self.add_bias(X)
         Z = np.dot(X_bias, self.weights)
         return self.softmax(Z)
 
+    # Computing the loss for given feature and labels incorporating regularization
     def compute_loss(self, X, y):
         n_samples = X.shape[0]
         predictions = self.predicted_probabilities(X)
@@ -82,6 +87,7 @@ class LogisticRegressionModel:
         regularization = (self.lambda_val / (2 * n_samples)) * np.sum(np.square(self.weights[1:]))  # Exclude bias
         return loss + regularization
 
+    # Predicting class labels for given features
     def predict(self, X):
         probabilities = self.predicted_probabilities(X)
         return np.argmax(probabilities, axis=1)

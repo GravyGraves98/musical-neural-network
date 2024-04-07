@@ -1,4 +1,4 @@
 action_type: "test"
-learning_rate: "0.01"
-lambda_val: "0.1"
-epsilon: "1e-5"
+learning_rate: 0.01
+lambda_val: 0.1
+epsilon: 1e-6

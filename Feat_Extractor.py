@@ -25,12 +25,12 @@ class FeatureExtractor:
         return features
 
     def extract_mfcc(self, audio):
-        mfcc = librosa.feature.mfcc(y=audio, sr=self.sample_rate, n_fft=4096, hop_length=512, n_mfcc=20)
+        mfcc = librosa.feature.mfcc(y=audio, sr=self.sample_rate, n_fft=4096, hop_length=512, n_mfcc=25)
         # Further processing like mean, delta could be applied here
         return np.mean(mfcc, axis=1)
 
     def extract_chroma(self, audio):
-        chroma = librosa.feature.chroma_stft(y=audio, sr=self.sample_rate, n_fft=4096, hop_length=512, n_chroma=20)
+        chroma = librosa.feature.chroma_stft(y=audio, sr=self.sample_rate, n_fft=4096, hop_length=512, n_chroma=25)
         return np.mean(chroma, axis=1)
 
     def extract_features(self, audio):
@@ -38,4 +38,3 @@ class FeatureExtractor:
         mfcc_features = self.extract_mfcc(audio)
         chroma_features = self.extract_chroma(audio)
         return np.hstack((mfcc_features, chroma_features))
-        #return np.hstack((mfcc_features))

@@ -20,7 +20,7 @@ from sklearn.svm import SVC  # Support Vector Machine
 from sklearn.ensemble import RandomForestClassifier  # Random Forest
 from sklearn.naive_bayes import GaussianNB  # Gaussian Naive Bayes
 from sklearn.manifold import TSNE
-from Config_Reader import read_config
+from Config_Reader import Config_Reader
 
 
 def eval_models(y_test, pred):
@@ -41,15 +41,23 @@ def eval_models(y_test, pred):
 
 
 def main():
-    config = read_config('config/config1.yaml')
+    file_path = 'config/config1.yaml'
+    config = Config_Reader()
+    config.read_config(file_path)
     data = pd.read_csv('all_features.csv')
     data_test = pd.read_csv('test_features.csv')
 
-    action_type = config['action_type']
-    learning_rate = config['learning_rate']
-    lambda_val = config['lambda_val']
-    epsilon = config['epsilon']
-    action_type = 'all'
+    action_type = config.action_type
+    learning_rate = config.learning_rate
+    lambda_val = config.lambda_val
+    epsilon = config.epsilon
+
+    # Explicitly check and convert types if necessary
+    if not isinstance(epsilon, float):
+        try:
+            epsilon = float(epsilon)
+        except ValueError:
+            raise TypeError(f"Epsilon must be a floating-point number, got {epsilon} of type {type(epsilon)}")
 
     X = data.iloc[:, :-1].values  # all columns except the last one
     y_labels = data.iloc[:, -1]  # last column contains the labels
@@ -126,9 +134,7 @@ def main():
     train_pca = pca.fit_transform(X_train_scaled)
     test_pca = pca.transform(X_test_scaled)
 
-
-    LR = LogisticRegressionModel(learning_rate=0.01, lambda_val=0.1, epsilon=1e-4)
-    #LR = LogisticRegressionModel(learning_rate=0.01, n_iterations=1000, lambda_val=0.1, tolerance=1e-5)
+    LR = LogisticRegressionModel(learning_rate, lambda_val, epsilon)
     Tree = DecisionTreeClassifier(random_state=42)
     SVM = SVC(probability=True, random_state=42)  # For SVM
     RF = RandomForestClassifier(random_state=42)  # For Random Forest
@@ -176,6 +182,11 @@ def main():
 
     print("Support Vector Machines (SVM)\n")
     eval_models(y_test_multiclass, pred_labels_svm)
+
+    """
+    This is where the official test takes place and the predictions are written to
+    the predictions.csv file
+    """
 
     if action_type == "test" or "all":
         # Preprocess the test set
