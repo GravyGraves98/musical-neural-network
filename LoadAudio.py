@@ -2,7 +2,7 @@ import librosa
 import os
 import pandas as pd
 import concurrent.futures
-from Feat_Extractor import FeatureExtractor  # Assuming this is correctly implemented
+from Feat_Extractor import FeatureExtractor
 
 
 class LoadAudio:
@@ -86,6 +86,9 @@ class LoadAudio:
 
         df_features.to_csv(output_filename, index=False)
 
+"""
+Here the the class itself is called and the feature extraction will work on both testing and training sets
+"""
 
 if __name__ == "__main__":
     # Example usage for training

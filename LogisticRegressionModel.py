@@ -29,18 +29,14 @@ class LogisticRegressionModel:
         self.weights[-1, :] = 0
         return self.weights
 
-
+    # Add's bias to the model at the designated point in the matrix
     def add_bias(self, X):
         return np.hstack((np.ones((X.shape[0], 1)), X))  # Add bias term
 
-    """
-    The train function implements the gradient descent and uses it as a benchmark
-    for improvement.
-    """
-
+    # The train function implements the gradient descent and uses it as a benchmark for improvement.
     def train(self, X, y):
         n_samples, n_features = X.shape
-        n_classes = y.shape[1]  # Assuming y is one-hot encoded
+        n_classes = y.shape[1]
         self.initialize_weights(n_features, n_classes)
 
         prev_loss = float('inf')

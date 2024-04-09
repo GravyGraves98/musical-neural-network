@@ -71,8 +71,6 @@ def main():
     X_train, X_validate, y_train_one_hot, y_test_one_hot, y_train_encoded, y_test_encoded \
         = train_test_split(X, y_one_hot, y_encoded, test_size=0.2, random_state=42)
 
-    print("y_train_one_hot shape:", y_train_one_hot.shape)  # Should be (number_of_train_samples, number_of_classes)
-    print("y_test_one_hot shape:", y_test_one_hot.shape)  # Should be (number_of_test_samples, number_of_classes)
 
     """
     Here is where we standardize our data, it has to be after the test/train split,
@@ -83,7 +81,9 @@ def main():
     X_train_scaled = scaler.fit_transform(X_train)
     X_test_scaled = scaler.transform(X_validate)
 
-    "Data Visualization with tSNE"
+    """
+    Data Visualization with tSNE
+    """
 
     if action_type == "all":
         tsne = TSNE(n_components=2, perplexity=30, learning_rate=200, random_state=42)
