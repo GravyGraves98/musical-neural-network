@@ -2,13 +2,14 @@
 This class is where we can implement Our MPL process and implement pytorch functions.
 Everything in this class has been copied over for testing purposes to see if it works
 """
+import pandas as pd
 import torch
 import torch.nn as nn
 import torch.optim as optim
 import numpy as np
 from sklearn.datasets import load_wine
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler, LabelEncoder, OneHotEncoder
 from torch.utils.data import DataLoader, TensorDataset
 import pytorch_lightning as pl
 from pytorch_lightning.loggers import CSVLogger
@@ -60,35 +61,50 @@ class MLP(pl.LightningModule):
 
 
 # Load and preprocess data
-wine = load_wine()
-X, y = wine.data, wine.target
+music = pd.read_csv('all_features.csv')
+#wine = load_wine()
+X = music.iloc[:, :-1].values
+y_labels = music.iloc[:, -1]
+#X, y = wine.data, wine.target
+
+label_encoder = LabelEncoder()
+y_encoded = label_encoder.fit_transform(y_labels)
+
+encoder = OneHotEncoder(sparse_output=False)
+y_one_hot = encoder.fit_transform(y_labels.to_numpy().reshape(-1, 1))
+
+
 scaler = StandardScaler()
 
-X_train, X_test_val, y_train, y_test_val = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+X_train, X_test_val, y_train_one_hot, y_test_one_hot, y_train_encoded, y_test_encoded \
+        = train_test_split(X, y_one_hot, y_encoded, test_size=0.2, random_state=42, stratify=y_labels)
+
 X_train = scaler.fit_transform(X_train)
 X_test_val = scaler.transform(X_test_val)
-X_test, X_val, y_test, y_val = train_test_split(X_test_val, y_test_val, test_size=0.5, random_state=42, stratify=y_test_val)
+X_test, X_val, y_test, y_val = train_test_split(X_test_val, y_test_encoded, test_size=0.5, random_state=42, stratify=y_test_encoded)
 
 # Create PyTorch datasets and dataloaders
-train_dataset = TensorDataset(torch.tensor(X_train, dtype=torch.float32), torch.tensor(y_train, dtype=torch.long))
+train_dataset = TensorDataset(torch.tensor(X_train, dtype=torch.float32), torch.tensor(y_train_encoded, dtype=torch.long))
 val_dataset = TensorDataset(torch.tensor(X_val, dtype=torch.float32), torch.tensor(y_val, dtype=torch.long))
 test_dataset = TensorDataset(torch.tensor(X_test, dtype=torch.float32), torch.tensor(y_test, dtype=torch.long))
 
+#originaly 32
 batch_size=32
-train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True)
-val_loader = DataLoader(val_dataset, batch_size=batch_size)
-test_loader = DataLoader(test_dataset, batch_size=batch_size)
+train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=4)
+val_loader = DataLoader(val_dataset, batch_size=batch_size, num_workers=4)
+test_loader = DataLoader(test_dataset, batch_size=batch_size, num_workers=4)
 
 # Initialize MLP model
 input_size = X_train.shape[1]
-hidden_size = 64
-output_size = len(np.unique(y_train))  # Number of classes
+hidden_size = 62
+output_size = len(np.unique(y_encoded))  # Number of classes
 
 model = MLP(input_size, hidden_size, output_size)
 print(model)
 
 # Train the model using PyTorch Lightning Trainer
-trainer = pl.Trainer(max_epochs=10,logger=CSVLogger(save_dir="logs/"))
+trainer = pl.Trainer(max_epochs=10,logger=CSVLogger(save_dir="logs/"),
+                     log_every_n_steps=10)
 trainer.fit(model, train_loader, val_loader)
 
 # Test the model
