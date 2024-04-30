@@ -25,11 +25,11 @@ class MLP(pl.LightningModule):
         self.fc1 = nn.Linear(input_size, hidden_size)
         self.fc2 = nn.Linear(hidden_size, output_size)
         self.dropout = nn.Dropout(dropout_rate)
-        self.relu = nn.ReLU()
+        self.tanh = nn.Tanh()   # Changed from nn.Relu() to nn.Tanh()
         self.cost = nn.CrossEntropyLoss()
 
     def forward(self, x):
-        x = self.relu(self.fc1(x))
+        x = self.tanh(self.fc1(x))  # Made a change here to reflect the above Tanh()
         x = self.dropout(x)
         x = self.fc2(x)
         return x
@@ -66,9 +66,14 @@ class MLP(pl.LightningModule):
         optimizer = optim.Adam(self.parameters(), lr=0.001, weight_decay=0.01)
         return optimizer
 
+    def predict_step(self, batch, batch_idx, dataloader_idx=0):
+        x = batch[0]
+        return self(x)
+
 
 # Load and preprocess data
 music = pd.read_csv('all_features.csv')
+final_test = pd.read_csv('test_features.csv')
 # wine = load_wine()
 X = music.iloc[:, :-1].values
 y_labels = music.iloc[:, -1]
@@ -111,12 +116,13 @@ model = MLP(input_size, hidden_size, output_size)
 print(model)
 
 # Train the model using PyTorch Lightning Trainer
-trainer = pl.Trainer(max_epochs=20, logger=CSVLogger(save_dir="logs/"),
+trainer = pl.Trainer(max_epochs=25, logger=CSVLogger(save_dir="logs/"),
                      log_every_n_steps=10)
 trainer.fit(model, train_loader, val_loader)
 
 # Test the model
 test1 = trainer.test(model, dataloaders=test_loader)
+print("WHERE IS THIS HAPPENING")
 
 # Plot the logs
 
@@ -155,3 +161,40 @@ try:
 
 except FileNotFoundError:
     print(f"No metrics.csv file found in directory {latest_run_dir}")
+
+
+"""
+This portion does the final Test predictions
+"""
+
+X_final = final_test.iloc[:, :-1].values
+filenames = final_test['filename'].values
+
+X_M_final = scaler.transform(X_final)
+
+final_test_dataset = TensorDataset(torch.tensor(X_M_final, dtype=torch.float32))
+final_test_loader = DataLoader(final_test_dataset, batch_size=batch_size)
+
+
+genres = ['blues', 'classical', 'country', 'disco', 'hiphop', 'jazz', 'metal', 'pop', 'reggae', 'rock']
+# Predict genres
+model.eval()  # Set the model to evaluation mode
+predictions = []
+with torch.no_grad():
+    for batch in final_test_loader:
+        outputs = model.predict_step(batch, None)
+        _, predicted_indices = torch.max(outputs, 1)
+        predictions.extend(predicted_indices.cpu().numpy())
+
+# Convert numeric indices to genre names using the genres list
+predicted_labels = [genres[idx] for idx in predictions]
+
+# Save predictions to CSV
+predictions_df = pd.DataFrame({
+    'id': filenames,
+    'class': predicted_labels
+})
+predictions_df.to_csv('predictions.csv', index=False)
+print("Predictions saved to predictions.csv")
+
+
