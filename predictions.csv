@@ -10,7 +10,7 @@ test.07642.au,country
 test.09065.au,classical
 test.09885.au,blues
 test.12150.au,jazz
-test.13350.au,classical
+test.13350.au,jazz
 test.16676.au,blues
 test.17817.au,hiphop
 test.18392.au,hiphop
@@ -26,7 +26,7 @@ test.25407.au,pop
 test.26050.au,metal
 test.26581.au,blues
 test.28540.au,blues
-test.28558.au,country
+test.28558.au,rock
 test.29001.au,hiphop
 test.29659.au,hiphop
 test.30482.au,metal
@@ -44,7 +44,7 @@ test.41870.au,metal
 test.43948.au,jazz
 test.44485.au,metal
 test.47303.au,jazz
-test.49246.au,blues
+test.49246.au,metal
 test.51339.au,metal
 test.51932.au,jazz
 test.52165.au,reggae
@@ -61,14 +61,14 @@ test.66836.au,metal
 test.67898.au,pop
 test.68246.au,blues
 test.68504.au,pop
-test.68600.au,disco
-test.69645.au,country
+test.68600.au,reggae
+test.69645.au,rock
 test.70325.au,pop
 test.70514.au,disco
 test.70521.au,disco
 test.70709.au,blues
 test.71178.au,metal
-test.71558.au,hiphop
+test.71558.au,metal
 test.72738.au,pop
 test.72918.au,metal
 test.73325.au,classical
@@ -77,7 +77,7 @@ test.76427.au,country
 test.76541.au,reggae
 test.77219.au,metal
 test.79401.au,reggae
-test.80325.au,country
+test.80325.au,rock
 test.80446.au,hiphop
 test.80480.au,metal
 test.81197.au,blues

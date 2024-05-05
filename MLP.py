@@ -9,7 +9,6 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import numpy as np
-from sklearn.datasets import load_wine
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler, LabelEncoder, OneHotEncoder
 from torch.utils.data import DataLoader, TensorDataset
@@ -103,9 +102,9 @@ test_dataset = TensorDataset(torch.tensor(X_test, dtype=torch.float32), torch.te
 
 # originaly 32
 batch_size = 32
-train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=4)
-val_loader = DataLoader(val_dataset, batch_size=batch_size, num_workers=4)
-test_loader = DataLoader(test_dataset, batch_size=batch_size, num_workers=4)
+train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True, num_workers=0)
+val_loader = DataLoader(val_dataset, batch_size=batch_size, num_workers=0)
+test_loader = DataLoader(test_dataset, batch_size=batch_size, num_workers=0)
 
 # Initialize MLP model
 input_size = X_train.shape[1]
