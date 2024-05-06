@@ -28,7 +28,7 @@ class MLP(pl.LightningModule):
         self.cost = nn.CrossEntropyLoss()
 
     def forward(self, x):
-        x = self.tanh(self.fc1(x))  # Made a change here to reflect the above Tanh()
+        x = self.tanh(self.fc1(x))  
         x = self.dropout(x)
         x = self.fc2(x)
         return x
@@ -121,7 +121,6 @@ trainer.fit(model, train_loader, val_loader)
 
 # Test the model
 test1 = trainer.test(model, dataloaders=test_loader)
-print("WHERE IS THIS HAPPENING")
 
 # Plot the logs
 
@@ -174,6 +173,8 @@ X_M_final = scaler.transform(X_final)
 final_test_dataset = TensorDataset(torch.tensor(X_M_final, dtype=torch.float32))
 final_test_loader = DataLoader(final_test_dataset, batch_size=batch_size)
 
+
+# This portion code is uses the MLP in order make predictions for our kaggle submission
 
 genres = ['blues', 'classical', 'country', 'disco', 'hiphop', 'jazz', 'metal', 'pop', 'reggae', 'rock']
 # Predict genres
